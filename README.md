@@ -93,6 +93,14 @@ variant from [the fork's releases](https://github.com/saminaltamimi/Gearslip/rel
 Each push to `main` that passes the tests and build publishes a numbered pre-release.
 To update, install the same variant from a newer fork release.
 
+Use `apksigner verify --print-certs` to check the APK's signing certificate against its
+SHA-256 fingerprint below.
+
+| Fork APK | Signing certificate SHA-256 |
+| --- | --- |
+| Gearslip-release.apk | `BA:17:F9:67:F8:2F:75:27:6B:63:92:22:58:2F:C7:6C:D9:57:57:45:4C:7F:7E:A8:3D:D7:27:2B:38:67:D8:C7` |
+| Gearslip-debug.apk | `FA:D6:A7:87:D8:94:AA:27:DE:C5:95:DE:45:5F:0D:23:F6:A0:37:90:AB:A9:4D:56:3F:79:3A:BE:D8:39:23:56` |
+
 ### Upstream release
 
 1. Install Gearslip from [the releases page](https://github.com/twinksoftware/Gearslip/releases)
@@ -114,7 +122,7 @@ downloads the APK, checks it against GitHub's SHA-256, and installs it through A
 own installer. Turn off automatic checks in Settings. [SECURITY.md](SECURITY.md) says how
 updates are checked and signed, and how to report a security problem.
 
-### Verify your download
+### Verify an upstream download
 
 Check that your copy of Gearslip is genuine with
 [AppVerifier](https://github.com/soupslurpr/AppVerifier): share this block to it, or compare it
