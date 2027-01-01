@@ -120,8 +120,9 @@ app.seb3thehacker.gearslip
 
 ## The driving lock
 
-While the car moves, Gearslip turns off typing, video, the browser, screen sharing, and phone apps
-that aren't made for driving. Maps, music, calls, and voice keep working.
+The driving lock is off by default in this fork. You can turn it on or off under **Car → More → Driving lock**
+on the phone. When enabled, the lock restricts typing, video, the browser, screen sharing, and phone apps
+that aren't made for driving whenever the car moves. Maps, music, calls, and voice keep working.
 
 - **How it knows.** It reads the car's speed or the phone's GPS. If the speed drops out on the
   move, as in a tunnel, the lock stays on.

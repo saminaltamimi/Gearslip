@@ -168,6 +168,7 @@ private const val KEY_APP_COLORS = "car_app_colors"
     private const val KEY_EXPERIMENTAL_FEATURES = "car_experimental_features"
     private const val KEY_SYSTEM_SPEECH = "car_system_speech"
     private const val KEY_CAR_SENSORS = "car_sensors_enabled"
+    private const val KEY_DRIVING_LOCK = "car_driving_lock"
     private const val KEY_PASSENGER_UNLOCK = "car_passenger_unlock"
     private const val KEY_LOCKED_PHONE_APPS = "car_locked_phone_apps"
     private const val KEY_ADAPTIVE_VIDEO = "adaptive_video_enabled"
@@ -245,6 +246,8 @@ private const val KEY_CLUSTER_VIDEO = "cluster_video_enabled"
     private val experimentalFeaturesFlow = MutableStateFlow(false)
     private val systemSpeechFlow = MutableStateFlow(false)
     private val carSensorsFlow = MutableStateFlow(false)
+    private val drivingLockFlow = MutableStateFlow(false)
+    val drivingLockEnabled: StateFlow<Boolean> = drivingLockFlow
     private val passengerUnlockFlow = MutableStateFlow(false)
     private val lockedPhoneAppsFlow = MutableStateFlow(false)
     private val adaptiveVideoFlow = MutableStateFlow(true)
@@ -733,7 +736,7 @@ private const val KEY_CLUSTER_VIDEO = "cluster_video_enabled"
     val passengerUnlock: StateFlow<Boolean> = passengerUnlockFlow
 
     /** [passengerUnlock] as it applies right now, with the experimental switch taken in. */
-    val passengerUnlockActive: Boolean get() = passengerUnlockFlow.value && experimentalFeaturesFlow.value
+    val passengerUnlockActive: Boolean get() = drivingLockFlow.value && passengerUnlockFlow.value && experimentalFeaturesFlow.value
 
     /**
      * Phone apps open on the car screen without the phone being unlocked first: see [PhoneAppUnlock].
@@ -831,6 +834,7 @@ private const val KEY_CLUSTER_VIDEO = "cluster_video_enabled"
             else -> runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
         }
         carSensorsFlow.value = AppSettings.getString(app, KEY_CAR_SENSORS, "false") == "true"
+        drivingLockFlow.value = AppSettings.getString(app, KEY_DRIVING_LOCK, "false") == "true"
         passengerUnlockFlow.value = AppSettings.getString(app, KEY_PASSENGER_UNLOCK, "false") == "true"
         lockedPhoneAppsFlow.value = AppSettings.getString(app, KEY_LOCKED_PHONE_APPS, "false") == "true"
         adaptiveVideoFlow.value = AppSettings.getString(app, KEY_ADAPTIVE_VIDEO, "true") == "true"
@@ -1028,6 +1032,12 @@ private const val KEY_CLUSTER_VIDEO = "cluster_video_enabled"
     fun setClusterVideoEnabled(on: Boolean) {
         clusterVideoFlow.value = on
         AppSettings.putString(app, KEY_CLUSTER_VIDEO, on.toString())
+    }
+
+    fun setDrivingLockEnabled(on: Boolean) {
+        drivingLockFlow.value = on
+        AppSettings.putString(app, KEY_DRIVING_LOCK, on.toString())
+        if (!on) DrivingLock.clear()
     }
 
     fun setPassengerUnlock(on: Boolean) {

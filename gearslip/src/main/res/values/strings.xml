@@ -1438,6 +1438,8 @@
     <string name="status_cert_hint">If the car turned Gearslip down, set up another certificate under Connection.</string>
     <string name="status_cert_button">Certificate settings</string>
     <!-- Driving lock -->
+    <string name="car_driving_lock">Driving lock</string>
+    <string name="car_driving_lock_note">Restrict typing, video, the browser, screen sharing, and parked-only actions based on vehicle motion.</string>
     <string name="drive_lock_title">Paused while driving</string>
     <string name="drive_lock_body">It comes back when you park.</string>
     <string name="drive_lock_body_video">Video stays off while the car moves.</string>

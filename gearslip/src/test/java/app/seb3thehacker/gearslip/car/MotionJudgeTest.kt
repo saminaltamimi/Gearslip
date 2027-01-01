@@ -15,6 +15,22 @@ class MotionJudgeTest {
         judge.judge(speed?.let { Reading(it, fresh) }, gps, status, park, at)
 
     @Test
+    fun `turning the lock off releases actions while moving or without a signal`() {
+        val unknown = see()
+        val moving = see(gps = true)
+        val lost = see()
+        for (state in listOf(unknown, moving, lost)) {
+            assertTrue(state.blocksAction(true, Restriction.VIDEO))
+            assertFalse(state.blocksAction(false, Restriction.VIDEO))
+            assertFalse(state.blocksAction(false, Restriction.KEYBOARD))
+            assertFalse(state.blocksAction(false, null))
+        }
+        assertTrue(moving.moving)
+        assertTrue(moving.blocksAction(true, null))
+        assertFalse(unknown.blocksAction(true, null))
+    }
+
+    @Test
     fun `with no speed at all, video is held back and typing is not`() {
         val state = see()
         assertEquals(Source.UNKNOWN, state.source)

@@ -866,6 +866,9 @@ val appColors by CarSettings.appColors.collectAsState()
         }
         CarGroup.BROWSER -> BrowserSettingsRows { WebPageRow() }
         CarGroup.MORE -> {
+            val drivingLock by CarSettings.drivingLockEnabled.collectAsState()
+            Toggle(stringResource(R.string.car_driving_lock), drivingLock, CarSettings::setDrivingLockEnabled, note = stringResource(R.string.car_driving_lock_note))
+            SettingsDivider()
             Toggle(
                 stringResource(R.string.car_cluster_video),
                 clusterVideo,
@@ -887,8 +890,10 @@ val appColors by CarSettings.appColors.collectAsState()
                 SettingsDivider()
                 Toggle(stringResource(R.string.car_turn_glow), turnGlow, CarSettings::setTurnGlow, note = stringResource(R.string.car_turn_glow_note))
                 SettingsDivider()
-                PassengerUnlockToggle()
-                SettingsDivider()
+                if (drivingLock) {
+                    PassengerUnlockToggle()
+                    SettingsDivider()
+                }
                 Toggle(stringResource(R.string.car_locked_phone_apps), lockedPhoneApps, CarSettings::setLockedPhoneApps, note = stringResource(R.string.car_locked_phone_apps_note))
             }
         }

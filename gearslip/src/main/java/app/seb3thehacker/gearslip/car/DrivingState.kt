@@ -58,6 +58,10 @@ object DrivingState {
         /** Nothing says whether the car moves, so a person may say it's parked. */
         val canConfirmParked: Boolean get() = source == Source.LOST || source == Source.UNKNOWN
         fun restricts(r: Restriction): Boolean = r in restrictions
+
+        /** Whether the user's driving lock applies to this action before a passenger unlock. */
+        fun blocksAction(enabled: Boolean, restriction: Restriction?): Boolean =
+            enabled && (if (restriction == null) locked else restricts(restriction))
     }
 
     /** What a moving car locks when it doesn't say for itself. Voice stays: it's the safe way in. */

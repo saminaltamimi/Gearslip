@@ -245,7 +245,7 @@ The showcase and navigation apps in Google's
 
 ### While the car moves
 
-Gearslip locks some of what your app shows until the car stops:
+With the optional driving lock enabled, Gearslip restricts the following until the car stops.
 
 - the car keyboard, so the driver can't type a search on the car screen;
 - the body of a `LongMessageTemplate` or a `SignInTemplate`, though its actions still work; and
@@ -605,7 +605,7 @@ A phone keyboard cannot appear on the car's virtual display, so Gearslip draws i
 and calls `onTextInput` as the driver types, so treat each call as the current contents rather
 than a final answer.
 
-The car keyboard locks while the car moves, so give the driver a way to use your app without
+The optional driving lock disables the car keyboard while the car moves, so give the driver a way to use your app without
 typing.
 
 ### What version 1 leaves out
@@ -811,7 +811,7 @@ A picture can be up to 2 MB and 2048 pixels on a side. Gearslip scales it down t
 
 ### Behaviour
 
-- **While the car moves, a GIF shows its first frame.** Text still updates.
+- **With the driving lock enabled, a GIF shows its first frame while the car moves.** Text still updates.
 - A tap on the card opens your app's car screen, if it has one, and otherwise does nothing.
 - Each app can have three cards. A fourth pushes out the oldest.
 - The bar redraws once a second at most, so don't send updates faster than that.

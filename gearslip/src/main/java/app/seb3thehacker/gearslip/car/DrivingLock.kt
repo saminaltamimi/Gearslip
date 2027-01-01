@@ -126,8 +126,10 @@ object DrivingLock {
         // the mirror instead, and the cover shows over the screen it came from.
         if (mirrorWatch?.isActive != true) {
             mirrorWatch = scope.launch {
-                kotlinx.coroutines.flow.combine(DrivingState.state, unlockFlow, app.seb3thehacker.gearslip.mirror.PhoneMirror.active) { _, _, mirroring ->
-                    mirroring && blocked(Tier.PARKED, DrivingState.Restriction.VIDEO)
+                kotlinx.coroutines.flow.combine(
+                    DrivingState.state, CarSettings.drivingLockEnabled, app.seb3thehacker.gearslip.mirror.PhoneMirror.active,
+                ) { state, enabled, mirroring ->
+                    mirroring && state.blocksAction(enabled, DrivingState.Restriction.VIDEO)
                 }.collect { stop ->
                     if (stop) {
                         GearslipLog.i("driving lock: stopped the phone mirror")
@@ -166,11 +168,16 @@ object DrivingLock {
      * restrictions; null means any restriction locks it.
      */
     fun blocked(tier: Tier, restriction: DrivingState.Restriction? = null): Boolean =
-        blocked(DrivingState.state.value, unlockFlow.value, tier, restriction)
+        blocked(CarSettings.drivingLockEnabled.value, DrivingState.state.value, unlockFlow.value, tier, restriction)
 
-    private fun blocked(state: DrivingState.State, unlockedUntil: Long?, tier: Tier, restriction: DrivingState.Restriction?): Boolean {
-        val restricted = if (restriction == null) state.locked else state.restricts(restriction)
-        if (!restricted) return false
+    private fun blocked(
+        enabled: Boolean,
+        state: DrivingState.State,
+        unlockedUntil: Long?,
+        tier: Tier,
+        restriction: DrivingState.Restriction?,
+    ): Boolean {
+        if (!state.blocksAction(enabled, restriction)) return false
         return tier != Tier.PASSENGER || unlockedUntil == null || SystemClock.elapsedRealtime() > unlockedUntil
     }
 
@@ -245,6 +252,7 @@ object DrivingLock {
 
     /** Asks on the phone whether the car is parked. The phone has to be unlocked to answer. */
     internal fun askPhone() {
+        if (!CarSettings.drivingLockEnabled.value) return
         val ctx = context ?: return
         val manager = ctx.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
@@ -298,9 +306,10 @@ object DrivingLock {
     /** [blocked], watched: recomposes when the car starts or stops, or an unlock comes or goes. */
     @Composable
     fun rememberBlocked(tier: Tier, restriction: DrivingState.Restriction? = null): Boolean {
+        val enabled by CarSettings.drivingLockEnabled.collectAsState()
         val state by DrivingState.state.collectAsState()
         val unlock by unlockFlow.collectAsState()
-        return blocked(state, unlock, tier, restriction)
+        return blocked(enabled, state, unlock, tier, restriction)
     }
 }
 

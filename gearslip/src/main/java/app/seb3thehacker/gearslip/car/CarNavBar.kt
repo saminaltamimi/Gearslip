@@ -467,6 +467,7 @@ private val CarCard.minWidth: Float get() = if (title.isEmpty() && text.isEmpty(
 private fun NavCardPill(card: CarCard, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val driving by DrivingState.state.collectAsState()
+    val drivingLock by CarSettings.drivingLockEnabled.collectAsState()
     val hasText = card.title.isNotEmpty() || card.text.isNotEmpty()
     Surface(
         modifier = modifier.widthIn(max = 260.dp).height(44.dp),
@@ -481,8 +482,8 @@ private fun NavCardPill(card: CarCard, onClick: (() -> Unit)?, modifier: Modifie
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             card.picture?.let { picture ->
-                // A GIF holds its first frame while the car moves.
-                val still = picture.animated == null || driving.moving || driving.restricts(DrivingState.Restriction.VIDEO)
+                val pauseAnimation = drivingLock && (driving.moving || driving.restricts(DrivingState.Restriction.VIDEO))
+                val still = picture.animated == null || pauseAnimation
                 Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) {
                     if (still) {
                         Image(remember(picture) { picture.still.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
