@@ -40,8 +40,11 @@ object Protobuf {
      * Shallow field dump. Used on ServiceDiscoveryResponse: its make/model/year strings
      * (fields 2-4) and head-unit info (7-10) coming out readable is the clearest possible
      * proof that the session is live and we are decrypting correctly.
+     *
+     * [hide] names fields whose contents stay out of the log, as dotted field numbers ("5.2" is
+     * field 2 inside field 5). Only their size is written.
      */
-    fun describe(data: ByteArray, indent: String = "  "): String {
+    fun describe(data: ByteArray, indent: String = "  ", hide: Set<String> = emptySet(), path: String = ""): String {
         if (indent.length > 32) return "$indent(nested message)\n"
         val sb = StringBuilder()
         var pos = 0
@@ -49,15 +52,18 @@ object Protobuf {
             val (tag, afterTag) = readVarint(data, pos) ?: break
             pos = afterTag
             val number = (tag ushr 3).toInt()
+            val here = "$path$number"
             when ((tag and 7L).toInt()) {
                 0 -> {
                     val (value, after) = readVarint(data, pos) ?: break
                     pos = after
-                    sb.append("$indent#$number varint = $value\n")
+                    sb.append(if (here in hide) "$indent#$number (hidden)\n" else "$indent#$number varint = $value\n")
                 }
                 1 -> {
                     if (pos + 8 > data.size) break
-                    sb.append("$indent#$number fixed64\n"); pos += 8
+                    var v = 0L
+                    for (k in 7 downTo 0) v = (v shl 8) or (data[pos + k].toLong() and 0xFF)
+                    sb.append(if (here in hide) "$indent#$number fixed64 (hidden)\n" else "$indent#$number fixed64 = $v\n"); pos += 8
                 }
                 2 -> {
                     val (len, afterLen) = readVarint(data, pos) ?: break
@@ -66,17 +72,27 @@ object Protobuf {
                     if (end > data.size) break
                     val body = data.copyOfRange(afterLen, end)
                     pos = end
+                    if (here in hide) {
+                        sb.append("$indent#$number (hidden, ${body.size} bytes)\n")
+                        continue
+                    }
                     val text = body.toString(Charsets.UTF_8)
-                    if (body.isNotEmpty() && text.all { it == '\n' || it == '\t' || it.code in 32..126 }) {
+                    // A message with something hidden inside is never printed whole as text.
+                    val holdsHidden = hide.any { it.startsWith("$here.") }
+                    if (!holdsHidden && body.isNotEmpty() && text.all { it == '\n' || it == '\t' || it.code in 32..126 }) {
                         sb.append("$indent#$number string = \"$text\"\n")
                     } else {
-                        sb.append("$indent#$number message/bytes (${body.size})\n")
-                        sb.append(describe(body, "$indent  "))
+                        // Short bodies also get raw bytes: an address or a flag blob reads best as hex.
+                        val raw = if (!holdsHidden && body.size in 1..16) " = " + body.joinToString(" ") { "%02X".format(it) } else ""
+                        sb.append("$indent#$number message/bytes (${body.size})$raw\n")
+                        sb.append(describe(body, "$indent  ", hide, "$here."))
                     }
                 }
                 5 -> {
                     if (pos + 4 > data.size) break
-                    sb.append("$indent#$number fixed32\n"); pos += 4
+                    var v = 0L
+                    for (k in 3 downTo 0) v = (v shl 8) or (data[pos + k].toLong() and 0xFF)
+                    sb.append(if (here in hide) "$indent#$number fixed32 (hidden)\n" else "$indent#$number fixed32 = $v\n"); pos += 4
                 }
                 else -> break
             }
