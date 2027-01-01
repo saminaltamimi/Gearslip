@@ -1,4 +1,4 @@
-name: Tests
+name: Build and test Gearslip
 
 # The unit tests of the app and the CarPlay module. release.yml runs them again before it builds.
 on:
@@ -31,3 +31,67 @@ jobs:
         with:
           name: test-reports
           path: "**/build/reports/tests/"
+
+      - name: Build fork APKs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          ./gradlew :gearslip:assembleGithubDebug :gearslip:assembleGithubRelease \
+            -PgearslipVersionCode="$((1000000 + GITHUB_RUN_NUMBER))" \
+            -PgearslipVersionName="fork.$GITHUB_RUN_NUMBER+${GITHUB_SHA:0:7}"
+
+      - name: Sign and verify each APK
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          FORK_DEBUG_KEYSTORE: ${{ secrets.FORK_DEBUG_KEYSTORE }}
+          FORK_DEBUG_PASSWORD: ${{ secrets.FORK_DEBUG_PASSWORD }}
+          FORK_RELEASE_KEYSTORE: ${{ secrets.FORK_RELEASE_KEYSTORE }}
+          FORK_RELEASE_PASSWORD: ${{ secrets.FORK_RELEASE_PASSWORD }}
+        run: |
+          umask 077
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          keystore=$(mktemp "$RUNNER_TEMP/fork-signing.XXXXXX")
+          trap 'rm -- "$keystore"' EXIT
+          mkdir -p build/signed
+          for variant in debug release; do
+            store_var="FORK_${variant^^}_KEYSTORE"
+            password_var="FORK_${variant^^}_PASSWORD"
+            : "${!store_var:?Missing fork keystore}" "${!password_var:?Missing keystore password}"
+            printf '%s' "${!store_var}" | base64 --decode > "$keystore"
+            apk="Gearslip-$variant.apk"
+            "$signer" sign --ks "$keystore" --ks-pass "env:$password_var" \
+              --out "build/signed/$apk" "build/$apk"
+            "$signer" verify --print-certs "build/signed/$apk"
+          done
+
+      - name: Save verified APKs for publication
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fork-apk
+          path: build/signed/*.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  publish:
+    needs: unit
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fork-apk
+      - name: Publish APKs to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fork-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Gearslip fork build ${{ github.run_number }}
+          body: "Signed release and debug APKs from commit ${{ github.sha }}. Driving lock is off by default."
+          prerelease: true
+          files: |
+            Gearslip-release.apk
+            Gearslip-debug.apk
+          fail_on_unmatched_files: true

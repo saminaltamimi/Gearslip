@@ -88,6 +88,13 @@ Questions, ideas? [Join the discussion on Matrix](https://matrix.to/#/!mf0_mgBd5
 
 ## Install
 
+Download **Gearslip-release.apk** for the regular app or **Gearslip-debug.apk** for the `.dev`
+variant from [the fork's releases](https://github.com/saminaltamimi/Gearslip/releases).
+Each push to `main` that passes the tests and build publishes a numbered pre-release.
+To update, install the same variant from a newer fork release.
+
+### Upstream release
+
 1. Install Gearslip from [the releases page](https://github.com/twinksoftware/Gearslip/releases)
    or through Obtainium.
 2. Open it. Setup asks where your Android Auto certificate comes from, then for one
@@ -227,6 +234,12 @@ before each release.
 ```
 
 The APK lands at `build/Gearslip-debug.apk`.
+
+For automated builds, configure four repository Actions secrets. `FORK_DEBUG_KEYSTORE` and
+`FORK_RELEASE_KEYSTORE` each hold a base64-encoded, single-key keystore. Set
+`FORK_DEBUG_PASSWORD` and `FORK_RELEASE_PASSWORD` to their respective passwords.
+Use the same password for the store and its key. Keep a private backup of each keystore
+and reuse it for future builds so Android accepts updates.
 
 A release build needs a signing key. Copy `keystore.properties.example` to
 `keystore.properties`, fill in your own values, and run
